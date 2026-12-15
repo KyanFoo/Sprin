@@ -1,17 +1,44 @@
 #include "MainEnvironment.h"
+#include "stdio.h"
+
+//Grid Layout
+#define CELL_SIZE 60
 
 CP_Color Background;
 CP_Vector Playerpos;
 CP_Color PlayerCol;
-float diameter = 60;
 float GameSpeed = 1;
 float moveSpeed = 400;
+
+//Player Size
+float diameter = 100;
 
 //Gravity Force
 CP_Vector Velocity;
 float Gravity = 1800.0f;
 float BounceSpeed = 900.0f;
 
+void PrintGridLayout()
+{
+    float winW = (float)CP_System_GetWindowWidth();
+    float winH = (float)CP_System_GetWindowHeight();
+    int cols = (int)(winW / CELL_SIZE);   // 900 / 60 = 15
+    int rows = (int)(winH / CELL_SIZE);   // 1380 / 60 = 23
+
+    CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 60));  // faint lines
+
+    // vertical lines
+    for (int i = 1; i <= cols; i++)
+    {
+        CP_Graphics_DrawLine(CELL_SIZE * i, 0, CELL_SIZE * i, winH);
+    }
+
+    // horizontal lines
+    for (int j = 1; j < rows; j++)
+    {
+        CP_Graphics_DrawLine(0.0f, CELL_SIZE * j, winW, CELL_SIZE * j);
+    }
+}
 void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
 {
     Velocity->y += Gravity * dt;
@@ -22,6 +49,21 @@ void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
     {
         Playerpos->y = floorY;
         Velocity->y = -BounceSpeed;   // same launch speed every time
+    }
+}
+
+void WrapAroundScreen(CP_Vector* Playerpos)
+{
+    float winW = (float)CP_System_GetWindowWidth();
+    float radius = diameter / 2.0f;
+
+    if (Playerpos->x - radius > winW)       // fully off the right side
+    {
+        Playerpos->x = -radius;             // appear just off the left side
+    }
+    else if (Playerpos->x + radius < 0.0f)  // fully off the left side
+    {
+        Playerpos->x = winW + radius;       // appear just off the right side
     }
 }
 
@@ -54,11 +96,14 @@ void Main_Update(void)
 
     CP_Graphics_ClearBackground(Background);
 
-    CP_Settings_Fill(PlayerCol);
-    CP_Graphics_DrawCircle(Playerpos.x, Playerpos.y, diameter);
+    PrintGridLayout();
 
     PlayerMovement(&Playerpos, dt);
+    WrapAroundScreen(&Playerpos);
     Bounce(&Playerpos, &Velocity, dt);
+
+    CP_Settings_Fill(PlayerCol);
+    CP_Graphics_DrawCircle(Playerpos.x, Playerpos.y, diameter);
 }
 
 void Main_Exit(void)
