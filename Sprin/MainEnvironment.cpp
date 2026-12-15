@@ -39,6 +39,13 @@ void PrintGridLayout()
         CP_Graphics_DrawLine(0.0f, CELL_SIZE * j, winW, CELL_SIZE * j);
     }
 }
+
+void DrawPlayer(CP_Vector* Playerpos)
+{
+    CP_Settings_Fill(PlayerCol);
+    CP_Graphics_DrawCircle(Playerpos->x, Playerpos->y, diameter);
+}
+
 void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
 {
     Velocity->y += Gravity * dt;
@@ -102,8 +109,7 @@ void Main_Update(void)
     WrapAroundScreen(&Playerpos);
     Bounce(&Playerpos, &Velocity, dt);
 
-    CP_Settings_Fill(PlayerCol);
-    CP_Graphics_DrawCircle(Playerpos.x, Playerpos.y, diameter);
+    DrawPlayer(&Playerpos);
 }
 
 void Main_Exit(void)
