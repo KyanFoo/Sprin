@@ -2,5 +2,5 @@
   <Configurations>
     <Platform Name="x64" />
   </Configurations>
-  <Project Path="Sprin/Sprin.vcxproj" />
+  <Project Path="Sprin/Sprin.vcxproj" Id="41cff9be-b08b-4ec8-9bf6-f30b86d75180" />
 </Solution>
