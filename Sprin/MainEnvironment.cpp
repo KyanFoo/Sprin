@@ -12,6 +12,8 @@ float moveSpeed = 400;
 
 //Player Size
 float diameter = 100;
+float PlayerW = 1.5f * CELL_SIZE;   // 90 px wide
+float PlayerH = 2.0f * CELL_SIZE;   // 120 px tall
 
 //Gravity Force
 CP_Vector Velocity;
@@ -43,7 +45,8 @@ void PrintGridLayout()
 void DrawPlayer(CP_Vector* Playerpos)
 {
     CP_Settings_Fill(PlayerCol);
-    CP_Graphics_DrawCircle(Playerpos->x, Playerpos->y, diameter);
+    //CP_Graphics_DrawCircle(Playerpos->x, Playerpos->y, diameter);
+    CP_Graphics_DrawRect(Playerpos->x - PlayerW / 2.0f, Playerpos->y - PlayerH / 2.0f, PlayerW, PlayerH);
 }
 
 void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
@@ -51,7 +54,8 @@ void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
     Velocity->y += Gravity * dt;
     Playerpos->y += Velocity->y * dt;
 
-    float floorY = CP_System_GetWindowHeight() - diameter / 2.0f;
+    //float floorY = CP_System_GetWindowHeight() - diameter / 2.0f;
+    float floorY = CP_System_GetWindowHeight();
     if (Playerpos->y >= floorY)
     {
         Playerpos->y = floorY;
@@ -59,20 +63,30 @@ void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
     }
 }
 
-void WrapAroundScreen(CP_Vector* Playerpos)
-{
-    float winW = (float)CP_System_GetWindowWidth();
-    float radius = diameter / 2.0f;
-
-    if (Playerpos->x - radius > winW)       // fully off the right side
-    {
-        Playerpos->x = -radius;             // appear just off the left side
-    }
-    else if (Playerpos->x + radius < 0.0f)  // fully off the left side
-    {
-        Playerpos->x = winW + radius;       // appear just off the right side
-    }
-}
+//void WrapAroundScreen(CP_Vector* Playerpos)
+//{
+//    float winW = (float)CP_System_GetWindowWidth();
+//    //float radius = diameter / 2.0f;
+//    float halfW = PlayerW / 2.0f;
+//
+//    //if (Playerpos->x - radius > winW)       // fully off the right side
+//    //{
+//    //    Playerpos->x = -radius;             // appear just off the left side
+//    //}
+//    //else if (Playerpos->x + radius < 0.0f)  // fully off the left side
+//    //{
+//    //    Playerpos->x = winW + radius;       // appear just off the right side
+//    //}
+//
+//    if (Playerpos->x - halfW > winW)         // fully off the right side
+//    {
+//        Playerpos->x = -halfW;               // appear just off the left side
+//    }
+//    else if (Playerpos->x + halfW < 0.0f)    // fully off the left side
+//    {
+//        Playerpos->x = winW + halfW;         // appear just off the right side
+//    }
+//}
 
 void PlayerMovement(CP_Vector* position, float dt)
 {
@@ -106,7 +120,7 @@ void Main_Update(void)
     PrintGridLayout();
 
     PlayerMovement(&Playerpos, dt);
-    WrapAroundScreen(&Playerpos);
+    //WrapAroundScreen(&Playerpos);
     Bounce(&Playerpos, &Velocity, dt);
 
     DrawPlayer(&Playerpos);
