@@ -46,6 +46,7 @@ void DrawPlayer(CP_Vector* Playerpos)
 {
     CP_Settings_Fill(PlayerCol);
     //CP_Graphics_DrawCircle(Playerpos->x, Playerpos->y, diameter);
+    CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Graphics_DrawRect(Playerpos->x - PlayerW / 2.0f, Playerpos->y - PlayerH / 2.0f, PlayerW, PlayerH);
 }
 
@@ -60,6 +61,22 @@ void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
     {
         Playerpos->y = floorY;
         Velocity->y = -BounceSpeed;   // same launch speed every time
+    }
+}
+
+void CollideWall(CP_Vector* Playerpos)
+{
+    float winW = (float)CP_System_GetWindowWidth();
+
+    if (Playerpos->x > winW)
+    {
+        printf("HitRight");
+        Playerpos->x = winW;
+    }
+    else if (Playerpos->x - PlayerW < 0.0f)
+    {
+        printf("HitLeft");
+        Playerpos->x = PlayerW;
     }
 }
 
@@ -121,6 +138,7 @@ void Main_Update(void)
 
     PlayerMovement(&Playerpos, dt);
     //WrapAroundScreen(&Playerpos);
+    CollideWall(&Playerpos);
     Bounce(&Playerpos, &Velocity, dt);
 
     DrawPlayer(&Playerpos);
