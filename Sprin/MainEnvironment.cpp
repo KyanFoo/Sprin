@@ -1,24 +1,21 @@
 #include "MainEnvironment.h"
+#include "PlayerMainBody.h"
 #include "stdio.h"
+
+Player* Main_Player = nullptr;
 
 //Grid Layout
 #define CELL_SIZE 60
 
 CP_Color Background;
-CP_Vector Playerpos;
 CP_Color PlayerCol;
 float GameSpeed = 1;
 float moveSpeed = 400;
 
-//Player Size
-float diameter = 100;
-float PlayerW = 1.5f * CELL_SIZE;   // 90 px wide
-float PlayerH = 2.0f * CELL_SIZE;   // 120 px tall
-
 //Gravity Force
-CP_Vector Velocity;
 float Gravity = 1800.0f;
 float BounceSpeed = 900.0f;
+
 
 void PrintGridLayout()
 {
@@ -42,78 +39,52 @@ void PrintGridLayout()
     }
 }
 
-void DrawPlayer(CP_Vector* Playerpos)
+void DrawPlayer(Player* p)
 {
     CP_Settings_Fill(PlayerCol);
     //CP_Graphics_DrawCircle(Playerpos->x, Playerpos->y, diameter);
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    CP_Graphics_DrawRect(Playerpos->x - PlayerW / 2.0f, Playerpos->y - PlayerH / 2.0f, PlayerW, PlayerH);
+    CP_Graphics_DrawRect(p->position.x - p->width / 2.0f, p->position.y - p->height / 2.0f, p->width, p->height);
 }
 
-void Bounce(CP_Vector* Playerpos, CP_Vector* Velocity, float dt)
+void Bounce(Player* p, float dt)
 {
-    Velocity->y += Gravity * dt;
-    Playerpos->y += Velocity->y * dt;
+    p->velocity.y += Gravity * dt;
+    p->position.y += p->velocity.y * dt;
 
-    //float floorY = CP_System_GetWindowHeight() - diameter / 2.0f;
     float floorY = CP_System_GetWindowHeight();
-    if (Playerpos->y >= floorY)
+    if (p->position.y >= floorY)
     {
-        Playerpos->y = floorY;
-        Velocity->y = -BounceSpeed;   // same launch speed every time
+        p->position.y = floorY;
+        p->velocity.y = -BounceSpeed;   // same launch speed every time
     }
 }
 
-void CollideWall(CP_Vector* Playerpos)
+void CollideWall(Player* p)
 {
     float winW = (float)CP_System_GetWindowWidth();
 
-    if (Playerpos->x > winW)
+    if (p->position.x > winW)
     {
         printf("HitRight");
-        Playerpos->x = winW;
+        p->position.x = winW;
     }
-    else if (Playerpos->x - PlayerW < 0.0f)
+    else if (p->position.x - p->width < 0.0f)
     {
         printf("HitLeft");
-        Playerpos->x = PlayerW;
+        p->position.x = p->width;
     }
 }
 
-//void WrapAroundScreen(CP_Vector* Playerpos)
-//{
-//    float winW = (float)CP_System_GetWindowWidth();
-//    //float radius = diameter / 2.0f;
-//    float halfW = PlayerW / 2.0f;
-//
-//    //if (Playerpos->x - radius > winW)       // fully off the right side
-//    //{
-//    //    Playerpos->x = -radius;             // appear just off the left side
-//    //}
-//    //else if (Playerpos->x + radius < 0.0f)  // fully off the left side
-//    //{
-//    //    Playerpos->x = winW + radius;       // appear just off the right side
-//    //}
-//
-//    if (Playerpos->x - halfW > winW)         // fully off the right side
-//    {
-//        Playerpos->x = -halfW;               // appear just off the left side
-//    }
-//    else if (Playerpos->x + halfW < 0.0f)    // fully off the left side
-//    {
-//        Playerpos->x = winW + halfW;         // appear just off the right side
-//    }
-//}
-
-void PlayerMovement(CP_Vector* position, float dt)
+void PlayerMovement(Player* p, float dt)
 {
     if (CP_Input_KeyDown(KEY_A))
     {
-        position->x -= moveSpeed * dt;
+        p->position.x -= moveSpeed * dt;
     }
     if (CP_Input_KeyDown(KEY_D))
     {
-        position->x += moveSpeed * dt;
+        p->position.x += moveSpeed * dt;
     }
 }
 
@@ -122,10 +93,16 @@ void Main_Init(void)
     Background = CP_Color_Create(174.0f, 174.0f, 179.0f, 255.0f);
     CP_Graphics_ClearBackground(Background);
 
-    PlayerCol = CP_Color_Create(225.0f, 0.0f, 0.0f, 255.0f);
-    Playerpos = CP_Vector_Set(450.0f, 750.0f);
+    if (Main_Player == nullptr)
+    {
+        Main_Player = new Player();     // avoid leaking if Init runs twice
+    }
 
-    Velocity = CP_Vector_Set(0.0f, 0.0f);
+    PlayerCol = CP_Color_Create(225.0f, 0.0f, 0.0f, 255.0f);
+    Main_Player->position = CP_Vector_Set(450.0f, 750.0f);
+    Main_Player->velocity = CP_Vector_Set(0.0f, 0.0f);
+    Main_Player->width = 1.5f * CELL_SIZE;      // 120 px
+    Main_Player->height = 2.0f * CELL_SIZE;     // 90 px
 }
 
 void Main_Update(void)
@@ -133,17 +110,17 @@ void Main_Update(void)
     float dt = CP_System_GetDt() * GameSpeed;
 
     CP_Graphics_ClearBackground(Background);
-
     PrintGridLayout();
 
-    PlayerMovement(&Playerpos, dt);
-    //WrapAroundScreen(&Playerpos);
-    CollideWall(&Playerpos);
-    Bounce(&Playerpos, &Velocity, dt);
+    PlayerMovement(Main_Player, dt);
+    CollideWall(Main_Player);
+    Bounce(Main_Player, dt);
 
-    DrawPlayer(&Playerpos);
+    DrawPlayer(Main_Player);
 }
 
 void Main_Exit(void)
 {
+    delete Main_Player;
+    Main_Player = nullptr;   // so a later Init can safely create a new one
 }
