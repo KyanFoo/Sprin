@@ -15,6 +15,8 @@ struct Player
     CP_Vector velocity;
     float width;
     float height;
+    float gravity;
+    float bouncePower;
     //PLAYER_STATE state;
 
     Player();   // constructor: sets the default values

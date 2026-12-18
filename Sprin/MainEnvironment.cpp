@@ -1,6 +1,7 @@
 #include "MainEnvironment.h"
 #include "PlayerMainBody.h"
 #include "stdio.h"
+#include "math.h"
 
 Player* Main_Player = nullptr;
 
@@ -12,10 +13,62 @@ CP_Color PlayerCol;
 float GameSpeed = 1;
 float moveSpeed = 400;
 
-//Gravity Force
-float Gravity = 1800.0f;
-float BounceSpeed = 900.0f;
+void CollideWall(Player* p, float dt)
+{
+    float winW = (float)CP_System_GetWindowWidth();
 
+    if (p->position.x > winW)
+    {
+        p->position.x = winW;
+
+        if (p->position.x == winW)
+        {
+            p->velocity.x += 1800.0f;
+            p->position.x -= p->velocity.x * dt;
+
+            printf("HitRight");
+        }
+    }
+    else if (p->position.x - p->width < 0.0f)
+    {
+        printf("HitLeft");
+        p->position.x = p->width;
+    }
+}
+
+void Bounce(Player* p, float dt)
+{
+    p->velocity.y += p->gravity * dt;
+    p->position.y += p->velocity.y * dt;
+
+    float floorY = CP_System_GetWindowHeight();
+    if (p->position.y >= floorY)
+    {
+        p->position.y = floorY;
+
+        float bounceHeight = p->bouncePower * CELL_SIZE;            // cells -> pixels
+        p->velocity.y = -sqrtf(2.0f * p->gravity * bounceHeight);   // same launch speed every time
+    }
+}
+
+void DrawPlayer(Player* p)
+{
+    CP_Settings_Fill(PlayerCol);
+    CP_Settings_RectMode(CP_POSITION_CENTER);
+    CP_Graphics_DrawRect(p->position.x - p->width / 2.0f, p->position.y - p->height / 2.0f, p->width, p->height);
+}
+
+void PlayerMovement(Player* p, float dt)
+{
+    if (CP_Input_KeyDown(KEY_A))
+    {
+        p->position.x -= moveSpeed * dt;
+    }
+    if (CP_Input_KeyDown(KEY_D))
+    {
+        p->position.x += moveSpeed * dt;
+    }
+}
 
 void PrintGridLayout()
 {
@@ -36,55 +89,6 @@ void PrintGridLayout()
     for (int j = 1; j < rows; j++)
     {
         CP_Graphics_DrawLine(0.0f, CELL_SIZE * j, winW, CELL_SIZE * j);
-    }
-}
-
-void DrawPlayer(Player* p)
-{
-    CP_Settings_Fill(PlayerCol);
-    //CP_Graphics_DrawCircle(Playerpos->x, Playerpos->y, diameter);
-    CP_Settings_RectMode(CP_POSITION_CENTER);
-    CP_Graphics_DrawRect(p->position.x - p->width / 2.0f, p->position.y - p->height / 2.0f, p->width, p->height);
-}
-
-void Bounce(Player* p, float dt)
-{
-    p->velocity.y += Gravity * dt;
-    p->position.y += p->velocity.y * dt;
-
-    float floorY = CP_System_GetWindowHeight();
-    if (p->position.y >= floorY)
-    {
-        p->position.y = floorY;
-        p->velocity.y = -BounceSpeed;   // same launch speed every time
-    }
-}
-
-void CollideWall(Player* p)
-{
-    float winW = (float)CP_System_GetWindowWidth();
-
-    if (p->position.x > winW)
-    {
-        printf("HitRight");
-        p->position.x = winW;
-    }
-    else if (p->position.x - p->width < 0.0f)
-    {
-        printf("HitLeft");
-        p->position.x = p->width;
-    }
-}
-
-void PlayerMovement(Player* p, float dt)
-{
-    if (CP_Input_KeyDown(KEY_A))
-    {
-        p->position.x -= moveSpeed * dt;
-    }
-    if (CP_Input_KeyDown(KEY_D))
-    {
-        p->position.x += moveSpeed * dt;
     }
 }
 
@@ -113,7 +117,7 @@ void Main_Update(void)
     PrintGridLayout();
 
     PlayerMovement(Main_Player, dt);
-    CollideWall(Main_Player);
+    CollideWall(Main_Player, dt);
     Bounce(Main_Player, dt);
 
     DrawPlayer(Main_Player);
