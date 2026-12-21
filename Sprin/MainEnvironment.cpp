@@ -15,24 +15,26 @@ float moveSpeed = 400;
 
 void CollideWall(Player* p, float dt)
 {
+    p->position.x += p->velocity.x * dt;
+
     float winW = (float)CP_System_GetWindowWidth();
 
-    if (p->position.x > winW)
+    if (p->position.x >= winW)
     {
         p->position.x = winW;
+        p->bounceTimer = 0.15f;
 
-        if (p->position.x == winW)
-        {
-            p->velocity.x += 1800.0f;
-            p->position.x -= p->velocity.x * dt;
-
-            printf("HitRight");
-        }
+        float bounceHeight = p->bounceWidthPower * CELL_SIZE;
+        p->velocity.x = -sqrtf(1.0f * p->gravity * bounceHeight);
     }
-    else if (p->position.x - p->width < 0.0f)
+
+    else if (p->position.x - p->width <= 0)
     {
-        printf("HitLeft");
         p->position.x = p->width;
+        p->bounceTimer = 0.15f;
+
+        float bounceHeight = p->bounceWidthPower * CELL_SIZE;
+        p->velocity.x = sqrtf(1.0f * p->gravity * bounceHeight);
     }
 }
 
@@ -46,7 +48,7 @@ void Bounce(Player* p, float dt)
     {
         p->position.y = floorY;
 
-        float bounceHeight = p->bouncePower * CELL_SIZE;            // cells -> pixels
+        float bounceHeight = p->bounceHeightPower * CELL_SIZE;            // cells -> pixels
         p->velocity.y = -sqrtf(2.0f * p->gravity * bounceHeight);   // same launch speed every time
     }
 }
@@ -60,14 +62,17 @@ void DrawPlayer(Player* p)
 
 void PlayerMovement(Player* p, float dt)
 {
-    if (CP_Input_KeyDown(KEY_A))
+    if (p->bounceTimer > 0.0f)
     {
-        p->position.x -= moveSpeed * dt;
+        p->bounceTimer -= dt;  // still rebounding, ignore keys
     }
-    if (CP_Input_KeyDown(KEY_D))
+    else
     {
-        p->position.x += moveSpeed * dt;
+        if (CP_Input_KeyDown(KEY_A)) p->position.x -= moveSpeed * dt;
+        if (CP_Input_KeyDown(KEY_D)) p->position.x += moveSpeed * dt;
     }
+
+    p->velocity.x -= p->velocity.x * 5.0f * dt;
 }
 
 void PrintGridLayout()
