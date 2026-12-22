@@ -9,6 +9,3 @@ struct Platform
     float plat_width = 0.0f;
     float plat_height = 0.0f;
 };
-
-void CreatePlatform();
-void DrawPlatforms();
