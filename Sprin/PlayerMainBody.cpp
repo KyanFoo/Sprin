@@ -7,7 +7,7 @@ Player::Player()
     width = 00.0f;
     height = 00.0f;
     gravity = 1800.0f;
-    bounceHeightPower = 10.0f;
+    bounceHeightPower = 5.0f;
     bounceWidthPower = 5.0f;
     bounceTimer = 0.0f;
     //state = IDLE;

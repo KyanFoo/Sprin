@@ -1,7 +1,9 @@
 #include "MainEnvironment.h"
 #include "PlayerMainBody.h"
+#include "Platform.h"
 #include "stdio.h"
 #include "math.h"
+#include <vector>
 
 Player* Main_Player = nullptr;
 
@@ -12,6 +14,7 @@ CP_Color Background;
 CP_Color PlayerCol;
 float GameSpeed = 1;
 float moveSpeed = 400;
+
 
 void CollideWall(Player* p, float dt)
 {
@@ -121,6 +124,7 @@ void Main_Update(void)
     CP_Graphics_ClearBackground(Background);
     PrintGridLayout();
 
+    CreatePlatform();
     PlayerMovement(Main_Player, dt);
     CollideWall(Main_Player, dt);
     Bounce(Main_Player, dt);
