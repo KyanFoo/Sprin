@@ -8,6 +8,8 @@
 Player* Main_Player = nullptr;
 std::vector<Platform> Platforms_List;
 
+CP_Image Forest_Background;
+
 #define CELL_SIZE 60
 
 CP_Color Background;
@@ -193,6 +195,14 @@ void PrintGridLayout()
     }
 }
 
+void DrawBackground()
+{
+    float winW = (float)CP_System_GetWindowWidth();
+    float winH = (float)CP_System_GetWindowHeight();
+
+    CP_Image_Draw(Forest_Background, winW / 2, winH / 2, winW, winH, 255);
+}
+
 void Main_Init(void)
 {
     Background = CP_Color_Create(174.0f, 174.0f, 179.0f, 255.0f);
@@ -210,6 +220,8 @@ void Main_Init(void)
     Main_Player->height = 2.0f * CELL_SIZE;     // 120 px
     Main_Player->bounceTimer = 0.0f;
 
+    Forest_Background = CP_Image_Load("./Assets/Forest_Spring_Background.png");
+
     if (!Platforms_List.empty())
     {
         Platforms_List.clear();     // start with no leftover platforms
@@ -225,6 +237,7 @@ void Main_Update(void)
     Bounce(Main_Player, dt);
 
     CP_Graphics_ClearBackground(Background);
+    DrawBackground();
     PrintGridLayout();
     CreatePlatform();
     DrawPlayer(Main_Player);
@@ -234,4 +247,6 @@ void Main_Exit(void)
 {
     delete Main_Player;
     Main_Player = nullptr;   // so a later Init can safely create a new one
+
+    CP_Image_Free(Forest_Background);
 }
