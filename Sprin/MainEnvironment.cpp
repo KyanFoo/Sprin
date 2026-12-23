@@ -7,23 +7,22 @@
 
 Player* Main_Player = nullptr;
 std::vector<Platform> Platforms_List;
-//Grid Layout
+
 #define CELL_SIZE 60
 
 CP_Color Background;
 CP_Color PlayerCol;
-float GameSpeed = 1;
-float moveSpeed = 400;
+float GameSpeed = 1.0f;
+float moveSpeed = 400.0f;
 
-bool RunOnce = false;   // outside the function, so it isn't reset every frame
 const int MAX_PLATFORMS = 10;
-const float MARGIN_CORNER = 50.0f;
 
 void DrawPlatforms()
 {
     CP_Settings_RectMode(CP_POSITION_CENTER);
     CP_Settings_Fill(CP_Color_Create(0, 0, 0, 255));
-    // your drawing loop
+
+
     for (size_t i = 0; i < Platforms_List.size(); ++i)
     {
         CP_Graphics_DrawRect(
@@ -41,22 +40,16 @@ void CreatePlatform()
     float winH = (float)CP_System_GetWindowHeight();
     float p_h = CELL_SIZE / 2.0f;
 
-    // runs only once
-    if (!RunOnce)
-    {
-        Platforms_List.clear();  // so restarting doesn't add extra
+    // starting platform
+    Platforms_List.push_back({ winW / 2, winH - 150, CELL_SIZE * 3.0f, p_h });
 
-        // starting platform
-        Platforms_List.push_back({ winW / 2, winH - 150, CELL_SIZE * 3.0f, p_h });
-        RunOnce = true;
-    }
-
-    // fill up to 10
+    // fill up to the limit platforms, 10
     while (Platforms_List.size() < MAX_PLATFORMS)   // .size(), not platforms
     {
-        float p_w = CP_Random_RangeFloat(40.0f, CELL_SIZE * 3.0f);
-        float p_x = CP_Random_RangeFloat(MARGIN_CORNER, winW - MARGIN_CORNER);    // away from corners
-        float p_y = Platforms_List.back().plat_y - CP_Random_RangeFloat(80.0f, 150.0f);
+        float p_w = CP_Random_RangeFloat(CELL_SIZE, CELL_SIZE * 3.0f);
+        float half_w = p_w / 2.0f;
+        float p_x = CP_Random_RangeFloat(CELL_SIZE + half_w, winW - CELL_SIZE - half_w);    // away from corners
+        float p_y = Platforms_List.back().plat_y - CP_Random_RangeFloat(CELL_SIZE*2, 150.0f);
 
         Platforms_List.push_back({ p_x, p_y, p_w, p_h });      // this stores it
     }
@@ -69,23 +62,24 @@ void CollideWall(Player* p, float dt)
     p->position.x += p->velocity.x * dt;
 
     float winW = (float)CP_System_GetWindowWidth();
+    float halfW = p->width / 2.0f;
+    float bounceHeight = p->bounceWidthPower * CELL_SIZE;
+    float bounceLaunch = sqrtf(1.0f * p->gravity * bounceHeight);
 
-    if (p->position.x >= winW)
+    if (p->position.x + halfW >= winW)
     {
-        p->position.x = winW;
-        p->bounceTimer = 0.15f;
+        p->position.x = winW - halfW;
+        p->velocity.x = -bounceLaunch;
 
-        float bounceHeight = p->bounceWidthPower * CELL_SIZE;
-        p->velocity.x = -sqrtf(1.0f * p->gravity * bounceHeight);
+        p->bounceTimer = 0.15f;
     }
 
-    else if (p->position.x - p->width <= 0)
+    else if (p->position.x - halfW <= 0.0f)
     {
-        p->position.x = p->width;
-        p->bounceTimer = 0.15f;
+        p->position.x = halfW;
+        p->velocity.x = bounceLaunch;
 
-        float bounceHeight = p->bounceWidthPower * CELL_SIZE;
-        p->velocity.x = sqrtf(1.0f * p->gravity * bounceHeight);
+        p->bounceTimer = 0.15f;
     }
 }
 
@@ -95,11 +89,13 @@ void Bounce(Player* p, float dt)
     p->position.y += p->velocity.y * dt;
 
     float floorY = CP_System_GetWindowHeight();
-    if (p->position.y >= floorY)
-    {
-        p->position.y = floorY;
+    float halfH = p->height / 2.0f;
 
-        float bounceHeight = p->bounceHeightPower * CELL_SIZE;            // cells -> pixels
+    if (p->position.y + halfH >= floorY)
+    {
+        p->position.y = floorY - halfH;
+
+        float bounceHeight = p->bounceHeightPower * CELL_SIZE;      // cells -> pixels
         p->velocity.y = -sqrtf(2.0f * p->gravity * bounceHeight);   // same launch speed every time
     }
 }
@@ -108,7 +104,7 @@ void DrawPlayer(Player* p)
 {
     CP_Settings_Fill(PlayerCol);
     CP_Settings_RectMode(CP_POSITION_CENTER);
-    CP_Graphics_DrawRect(p->position.x - p->width / 2.0f, p->position.y - p->height / 2.0f, p->width, p->height);
+    CP_Graphics_DrawRect(p->position.x, p->position.y, p->width, p->height);
 }
 
 void PlayerMovement(Player* p, float dt)
@@ -119,11 +115,17 @@ void PlayerMovement(Player* p, float dt)
     }
     else
     {
-        if (CP_Input_KeyDown(KEY_A)) p->position.x -= moveSpeed * dt;
-        if (CP_Input_KeyDown(KEY_D)) p->position.x += moveSpeed * dt;
+        if (CP_Input_KeyDown(KEY_A))
+        {
+            p->position.x -= moveSpeed * dt;
+        }
+        if (CP_Input_KeyDown(KEY_D))
+        {
+            p->position.x += moveSpeed * dt;
+        }
     }
 
-    p->velocity.x -= p->velocity.x * 5.0f * dt;
+    p->velocity.x -= p->velocity.x * 5.0f * dt;     // friction on the wall rebound
 }
 
 void PrintGridLayout()
@@ -161,22 +163,27 @@ void Main_Init(void)
     PlayerCol = CP_Color_Create(225.0f, 0.0f, 0.0f, 255.0f);
     Main_Player->position = CP_Vector_Set(450.0f, 750.0f);
     Main_Player->velocity = CP_Vector_Set(0.0f, 0.0f);
-    Main_Player->width = 1.5f * CELL_SIZE;      // 120 px
-    Main_Player->height = 2.0f * CELL_SIZE;     // 90 px
+    Main_Player->width = 1.5f * CELL_SIZE;      // 90 px
+    Main_Player->height = 2.0f * CELL_SIZE;     // 120 px
+    Main_Player->bounceTimer = 0.0f;
+
+    if (!Platforms_List.empty())
+    {
+        Platforms_List.clear();     // start with no leftover platforms
+    }
 }
 
 void Main_Update(void)
 {
     float dt = CP_System_GetDt() * GameSpeed;
 
-    CP_Graphics_ClearBackground(Background);
-    PrintGridLayout();
-
-    CreatePlatform();
     PlayerMovement(Main_Player, dt);
     CollideWall(Main_Player, dt);
     Bounce(Main_Player, dt);
 
+    CP_Graphics_ClearBackground(Background);
+    PrintGridLayout();
+    CreatePlatform();
     DrawPlayer(Main_Player);
 }
 
