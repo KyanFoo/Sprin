@@ -85,15 +85,58 @@ void CollideWall(Player* p, float dt)
 
 void Bounce(Player* p, float dt)
 {
+    float halfW = p->width / 2.0f;
+    float halfH = p->height / 2.0f;
+
+    // feet position BEFORE moving
+    float P_prevBottom = p->position.y + halfH;
+
+    // apply gravity and move
     p->velocity.y += p->gravity * dt;
     p->position.y += p->velocity.y * dt;
 
-    float floorY = CP_System_GetWindowHeight();
-    float halfH = p->height / 2.0f;
+    // feet position AFTER moving
+    float P_bottom = p->position.y + halfH;
 
-    if (p->position.y + halfH >= floorY)
+    // floor check
+    float floorYaxis = CP_System_GetWindowHeight();
+    bool  landed = P_bottom >= floorYaxis;
+
+    // platform check, only while falling
+    if (p->velocity.y > 0)
     {
-        p->position.y = floorY - halfH;
+        for (int i = 0; i < Platforms_List.size(); i++)
+        {
+            float plat_x = Platforms_List[i].plat_x;
+            float plat_y = Platforms_List[i].plat_y;
+            float platHalf_w = Platforms_List[i].plat_width / 2.0f;
+            float platHalf_h = Platforms_List[i].plat_height / 2.0f;
+
+            float plat_Top = plat_y - platHalf_h;
+            float plat_Left = plat_x - platHalf_w;
+            float plat_Right = plat_x + platHalf_w;
+
+            // OverlapX = player right > plat_Left && player left < plat_Right
+            // X axis: Is the player above it, not off to a side ?
+            bool overlap_Xaxis = p->position.x + halfW > plat_Left && p->position.x - halfW < plat_Right;
+
+            // crossedTop = P_prevBottom <= plat_Top && P_bottom >= plat_Top
+            // Y axis : Did the feet pass the top this frame ?
+            bool overlap_Yaxis = P_prevBottom <= plat_Top && P_bottom >= plat_Top;
+
+            // if several were crossed, keep the highest one
+            if (overlap_Xaxis && overlap_Yaxis && plat_Top <= floorYaxis)
+            {
+                floorYaxis = plat_Top;
+                landed = true;
+            }
+        }
+    }
+
+    // snap and bounce (same for floor and platform)
+    if (landed)
+    {
+        p->position.y = floorYaxis - halfH;
 
         float bounceHeight = p->bounceHeightPower * CELL_SIZE;      // cells -> pixels
         p->velocity.y = -sqrtf(2.0f * p->gravity * bounceHeight);   // same launch speed every time
