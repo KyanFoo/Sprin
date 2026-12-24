@@ -10,5 +10,6 @@ Player::Player()
     bounceHeightPower = 5.0f;
     bounceWidthPower = 5.0f;
     bounceTimer = 0.0f;
+    scrollValue = 0;
     //state = IDLE;
 }

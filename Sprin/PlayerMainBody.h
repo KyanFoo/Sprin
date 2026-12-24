@@ -19,6 +19,7 @@ struct Player
     float bounceHeightPower;
     float bounceWidthPower;
     float bounceTimer;
+    int scrollValue;
     //PLAYER_STATE state;
 
     Player();   // constructor: sets the default values

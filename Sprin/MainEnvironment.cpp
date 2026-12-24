@@ -17,7 +17,16 @@ CP_Color PlayerCol;
 float GameSpeed = 1.0f;
 float moveSpeed = 400.0f;
 
-const int MAX_PLATFORMS = 10;
+const int MAX_PLATFORMS = 20;
+const int SCORLL_THRESOLD = 460.0f;
+
+void ScrollUpdatePlatform(int scrollValue)
+{
+    for (size_t i = 0; i < Platforms_List.size(); ++i)
+    {
+        Platforms_List[i].plat_y += scrollValue;
+    }
+}
 
 void DrawPlatforms()
 {
@@ -57,6 +66,7 @@ void CreatePlatform()
     }
 
     DrawPlatforms();
+    ScrollUpdatePlatform(Main_Player->scrollValue);
 }
 
 void CollideWall(Player* p, float dt)
@@ -180,6 +190,9 @@ void PrintGridLayout()
     int cols = (int)(winW / CELL_SIZE);   // 900 / 60 = 15
     int rows = (int)(winH / CELL_SIZE);   // 1380 / 60 = 23
 
+    CP_Settings_Stroke(CP_Color_Create(225, 225, 225, 225));
+    CP_Graphics_DrawLine(0, SCORLL_THRESOLD, winH, SCORLL_THRESOLD);
+
     CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 60));  // faint lines
 
     // vertical lines
@@ -195,11 +208,22 @@ void PrintGridLayout()
     }
 }
 
-void DrawBackground()
+void DrawBackground(Player* p)
 {
     float winW = (float)CP_System_GetWindowWidth();
     float winH = (float)CP_System_GetWindowHeight();
 
+    float halfH = p->height / 2.0f;
+    float p_Top = p->position.y - halfH;
+
+    p->scrollValue = 0;
+    if (p_Top < SCORLL_THRESOLD)
+    {
+        p->scrollValue = (int)(SCORLL_THRESOLD - p_Top);
+        p->position.y += p->scrollValue;
+    }
+
+    // copy on screen
     CP_Image_Draw(Forest_Background, winW / 2, winH / 2, winW, winH, 255);
 }
 
@@ -219,6 +243,7 @@ void Main_Init(void)
     Main_Player->width = 1.5f * CELL_SIZE;      // 90 px
     Main_Player->height = 2.0f * CELL_SIZE;     // 120 px
     Main_Player->bounceTimer = 0.0f;
+    Main_Player->scrollValue = 0;
 
     Forest_Background = CP_Image_Load("./Assets/Forest_Spring_Background.png");
 
@@ -237,7 +262,7 @@ void Main_Update(void)
     Bounce(Main_Player, dt);
 
     CP_Graphics_ClearBackground(Background);
-    DrawBackground();
+    DrawBackground(Main_Player);
     PrintGridLayout();
     CreatePlatform();
     DrawPlayer(Main_Player);
