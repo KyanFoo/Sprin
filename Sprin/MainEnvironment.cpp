@@ -18,7 +18,10 @@ float GameSpeed = 1.0f;
 float moveSpeed = 400.0f;
 
 const int MAX_PLATFORMS = 20;
-const int SCORLL_THRESOLD = 460.0f;
+const int SCORLL_THRESOLD = 460;
+const int SCROLL_BOTTOM_THRESHOLD = 1200;
+int scrollTotal = 0;
+const int SCROLL_LEEWAY = CELL_SIZE * 5;
 
 void ScrollUpdatePlatform(int scrollValue)
 {
@@ -52,7 +55,16 @@ void CreatePlatform()
     float p_h = CELL_SIZE / 2.0f;
 
     // starting platform
-    Platforms_List.push_back({ winW / 2, winH - 150, CELL_SIZE * 3.0f, p_h });
+    if (Platforms_List.empty())
+    {
+        Platforms_List.push_back({ winW / 2, winH - 150, CELL_SIZE * 3.0f, p_h });
+    }
+
+    // remove platforms that went below the screen (oldest = lowest)
+    while (Platforms_List.size() > 1 && Platforms_List.front().plat_y > winH + p_h + SCROLL_LEEWAY)
+    {
+        Platforms_List.erase(Platforms_List.begin());
+    }
 
     // fill up to the limit platforms, 10
     while (Platforms_List.size() < MAX_PLATFORMS)   // .size(), not platforms
@@ -192,6 +204,7 @@ void PrintGridLayout()
 
     CP_Settings_Stroke(CP_Color_Create(225, 225, 225, 225));
     CP_Graphics_DrawLine(0, SCORLL_THRESOLD, winH, SCORLL_THRESOLD);
+    CP_Graphics_DrawLine(0, SCROLL_BOTTOM_THRESHOLD, winH, SCROLL_BOTTOM_THRESHOLD);
 
     CP_Settings_Stroke(CP_Color_Create(0, 0, 0, 60));  // faint lines
 
@@ -215,13 +228,24 @@ void DrawBackground(Player* p)
 
     float halfH = p->height / 2.0f;
     float p_Top = p->position.y - halfH;
+    float p_Bottom = p->position.y + halfH;
 
     p->scrollValue = 0;
     if (p_Top < SCORLL_THRESOLD)
     {
         p->scrollValue = (int)(SCORLL_THRESOLD - p_Top);
-        p->position.y += p->scrollValue;
     }
+    else if (p_Bottom > SCROLL_BOTTOM_THRESHOLD)
+    {
+        p->scrollValue = (int)(SCROLL_BOTTOM_THRESHOLD - p_Bottom);
+        // never scroll below the starting view
+        if (p->scrollValue < -scrollTotal)
+        {
+            p->scrollValue = -scrollTotal;
+        }
+    }
+    scrollTotal += p->scrollValue;      //Continuously add when jumping up
+    p->position.y += p->scrollValue;
 
     // copy on screen
     CP_Image_Draw(Forest_Background, winW / 2, winH / 2, winW, winH, 255);
